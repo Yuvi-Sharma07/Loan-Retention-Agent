@@ -12,6 +12,7 @@ from google import genai
 from google.genai import types
 
 MAX_OUTPUT_TOKENS = 4096
+TIMEOUT_SECONDS = 30  # without this, one lost answer could block a run forever
 
 
 @dataclass
@@ -32,7 +33,7 @@ class Gemini:
 
     async def reply(self, instructions: str, history: list[dict], tools: list[dict]) -> Reply:
         response = await self.client.aio.interactions.create(
-            model=self.model, input=history, store=False, system_instruction=instructions, tools=tools,
+            model=self.model, input=history, store=False, system_instruction=instructions, tools=tools, timeout=TIMEOUT_SECONDS,
             generation_config={"max_output_tokens": MAX_OUTPUT_TOKENS, "temperature": 0})
         steps = [step.model_dump(mode="json", exclude_none=True) for step in response.steps or []]
         usage = response.usage

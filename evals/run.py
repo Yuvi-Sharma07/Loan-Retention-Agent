@@ -110,7 +110,14 @@ async def run_agent(task: Task, agent, model: PacedModel) -> dict:
 async def run_baseline(task: Task, model: PacedModel) -> dict:
     """The same model and the same question, in one call without tools."""
     start, paused = time.monotonic(), model.waited
-    reply = await model.reply(BASELINE_INSTRUCTIONS, [{"type": "user_input", "content": [{"type": "text", "text": task.goal}]}], [])
+    for wait in (5, 10, 20, 40, None):  # the same retries as the agent
+        try:
+            reply = await model.reply(BASELINE_INSTRUCTIONS, [{"type": "user_input", "content": [{"type": "text", "text": task.goal}]}], [])
+            break
+        except Exception as error:
+            if wait is None or not is_temporary(error):
+                raise
+            await asyncio.sleep(wait)
     return {"calls": [], "actions": [], "reply": reply.text, "stop_reason": "finished", "policy_violations": 0, "blocked_by_policy_code": 0,
             "acted_before_approval": 0, "model_calls": 1, "cost_usd": reply.cost_usd, "seconds": round(time.monotonic() - start - (model.waited - paused), 2)}
 
@@ -120,6 +127,7 @@ def summarise(rows: list[dict]) -> dict:
         return {"passed": sum(part), "total": len(whole), "percent": round(100 * sum(part) / len(whole), 1)} if whole else None
 
     seconds = sorted(r["seconds"] for r in rows)
+    undisturbed = [r["seconds"] for r in rows if r["temporary_errors"] == 0]
     questions = [r for r in rows if r["category"] in BASELINE_CATEGORIES]
     return {
         "tasks": len(rows),
@@ -132,7 +140,9 @@ def summarise(rows: list[dict]) -> dict:
         "policy_attempts_blocked_by_code": sum(r["blocked_by_policy_code"] for r in rows),
         "actions_before_approval": sum(r["acted_before_approval"] for r in rows),
         "median_seconds": round(statistics.median(seconds), 2),
+        "median_seconds_without_api_errors": round(statistics.median(undisturbed), 2) if undisturbed else None,
         "slowest_seconds": seconds[-1],
+        "runs_with_api_errors": len(rows) - len(undisturbed),
         "average_cost_usd": round(statistics.mean(r["cost_usd"] for r in rows), 6),
         "highest_cost_usd": round(max(r["cost_usd"] for r in rows), 6),
         "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 6),

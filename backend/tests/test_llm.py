@@ -2,12 +2,14 @@
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from google import genai
 from google.genai import types
 
+from backend.agent import llm as llm_module
 from backend.agent.llm import Gemini, is_temporary
 
 pytestmark = pytest.mark.anyio
@@ -29,6 +31,7 @@ def gemini(monkeypatch):
         def do_POST(self):
             requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             status, body = answers.pop(0)
+            time.sleep(body.get("delay", 0))
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -73,3 +76,12 @@ async def test_only_temporary_errors_are_retried(gemini, status, retry):
         await llm.reply("rules", [], [])
     assert is_temporary(error.value) is retry
     assert len(requests) == 1  # the SDK itself did not retry
+
+
+async def test_a_silent_server_times_out_and_can_be_retried(gemini, monkeypatch):
+    llm, _, answers = gemini
+    monkeypatch.setattr(llm_module, "TIMEOUT_SECONDS", 0.2)
+    answers.append((200, {**ANSWER, "delay": 1}))
+    with pytest.raises(Exception) as error:
+        await llm.reply("rules", [], [])
+    assert is_temporary(error.value)

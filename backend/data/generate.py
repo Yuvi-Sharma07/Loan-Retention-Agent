@@ -15,14 +15,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from backend.config import AS_OF, CUTOFF, MARKET_RATE  # churn depends on data up to CUTOFF and happens by AS_OF
+
 SEED = 42
 N_CUSTOMERS = 10_000
 
 HISTORY_START = date(2025, 10, 1)
-CUTOFF = date(2026, 6, 30)  # churn depends only on what happened up to this day
-AS_OF = date(2026, 9, 30)   # "today" in the data; churn happens between CUTOFF and AS_OF
-
-MARKET_RATE = {"personal": 12.0, "home": 8.5, "auto": 9.5}  # percent per year
 PRINCIPAL = {"personal": (50_000, 800_000), "home": (1_500_000, 8_000_000), "auto": (300_000, 1_500_000)}
 TERMS = {"personal": (60, 72), "home": (180, 240), "auto": (72, 84)}
 

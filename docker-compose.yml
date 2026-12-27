@@ -1,3 +1,5 @@
+# Start everything: docker compose up --build, then open http://localhost:8080
+# Ports are open on this computer only, because the app has no login.
 services:
   db:
     image: postgres:16
@@ -9,9 +11,65 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d loan_retention"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d loan_retention"]
       interval: 3s
       retries: 10
 
+  # Runs once: loads the data if the database is empty, then trains the churn model.
+  setup:
+    build: .
+    image: loan-retention-backend
+    command: sh -c "python -m backend.data.load --if-empty && python -m backend.mcp_server.churn_model"
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/loan_retention
+      READONLY_DATABASE_URL: &readonly postgresql://agent_readonly:${READONLY_PASSWORD}@db:5432/loan_retention
+      PROPOSER_DATABASE_URL: &proposer postgresql://agent_proposer:${PROPOSER_PASSWORD}@db:5432/loan_retention
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Gets only the two limited database logins, and no Gemini key.
+  mcp:
+    image: loan-retention-backend
+    command: python -m backend.mcp_server.server
+    environment:
+      READONLY_DATABASE_URL: *readonly
+      PROPOSER_DATABASE_URL: *proposer
+      MCP_HOST: 0.0.0.0
+      MCP_ALLOWED_HOST: mcp:8001
+    volumes:
+      - app_data:/app/data:ro
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  api:
+    image: loan-retention-backend
+    command: python -m backend.api.main
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/loan_retention
+      MCP_SERVER_URL: http://mcp:8001/mcp
+      API_HOST: 0.0.0.0
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set it in .env}
+      GEMINI_MODEL: ${GEMINI_MODEL}
+      GEMINI_INPUT_PRICE: ${GEMINI_INPUT_PRICE}
+      GEMINI_OUTPUT_PRICE: ${GEMINI_OUTPUT_PRICE}
+      MAX_MODEL_CALLS: ${MAX_MODEL_CALLS}
+      MAX_COST_USD: ${MAX_COST_USD}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 3s
+      retries: 10
+    depends_on:
+      mcp: { condition: service_started }
+
+  web:
+    build: frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api: { condition: service_healthy }
+
 volumes:
   db_data:
+  app_data:

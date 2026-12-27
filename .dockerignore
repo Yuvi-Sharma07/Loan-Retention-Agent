@@ -1,0 +1,6 @@
+**
+!pyproject.toml
+!uv.lock
+!backend
+!evals/results
+**/__pycache__

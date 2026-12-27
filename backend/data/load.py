@@ -1,10 +1,11 @@
 """Generate, clean and load the data: python -m backend.data.load
 
-WARNING: this resets the database in DATABASE_URL.
+WARNING: this resets the database in DATABASE_URL. With --if-empty it does nothing when data is already there.
 """
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import psycopg
@@ -46,8 +47,16 @@ def create_roles(conn: psycopg.Connection):
             conn.execute(sql.SQL(grant).format(role))
 
 
+def already_loaded() -> bool:
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute("SELECT to_regclass('customers') IS NOT NULL").fetchone()[0]
+
+
 def main():
     load_dotenv()
+    if "--if-empty" in sys.argv and already_loaded():
+        print("The data is already loaded.")
+        return
     data = generate()
     tables, report = clean(data.raw)
 

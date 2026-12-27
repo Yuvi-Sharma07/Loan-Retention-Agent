@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { type ActionStatus, type Run, request } from './api'
 import { RunView } from './RunView'
 
+type Recording = Run & { model: string }
+
 const LONGEST_WAIT = 1500 // milliseconds; real waits were often longer
 
 /** The run as it looked after its first `count` events. */
@@ -23,13 +25,13 @@ function runAt(run: Run, count: number): Run {
 }
 
 export function ReplayPage() {
-  const [recording, setRecording] = useState<{ model: string; runs: Run[] } | null>(null)
+  const [recording, setRecording] = useState<{ runs: Recording[] } | null>(null)
   const [chosen, setChosen] = useState(0)
   const [count, setCount] = useState(1)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    request<{ model: string; runs: Run[] }>('demo/runs.json').then(setRecording, (e) => setError(e.message))
+    request<{ runs: Recording[] }>('demo/runs.json').then(setRecording, (e) => setError(e.message))
   }, [])
 
   const run = recording?.runs[chosen]
@@ -54,7 +56,7 @@ export function ReplayPage() {
         <button onClick={() => setCount(1)}>Play again</button>
         <button className="link" onClick={() => setCount(run.events.length)}>Skip to the end</button>
       </div>
-      <p className="quiet">Recorded on {new Date(run.events[0].created_at).toLocaleDateString()} with {recording.model}. Long waits are shortened. The approvals and rejections are test decisions.</p>
+      <p className="quiet">Recorded on {new Date(run.events[0].created_at).toLocaleDateString()} with {run.model}. Long waits are shortened. The approvals and rejections are test decisions.</p>
       <RunView run={runAt(run, count)} />
     </>
   )

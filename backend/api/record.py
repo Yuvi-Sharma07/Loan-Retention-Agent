@@ -25,11 +25,13 @@ def main():
         runs = [load_run(conn, run_id) for run_id in sys.argv[1:] or latest or []]
     if not runs or any(run is None or run["status"] != "finished" for run in runs):
         sys.exit("Finish a run first, or give the ids of finished runs.")
+    for run in runs:
+        run["model"] = os.environ["GEMINI_MODEL"]  # so record a run before you change the model in .env
     DEMO.mkdir(parents=True, exist_ok=True)
     file = DEMO / "runs.json"
     older = json.loads(file.read_text(encoding="utf-8"))["runs"] if file.exists() else []
     goals = {run["goal"] for run in runs}
-    recording = {"model": os.environ["GEMINI_MODEL"], "runs": runs + [run for run in older if run["goal"] not in goals]}
+    recording = {"runs": runs + [run for run in older if run["goal"] not in goals]}
     file.write_text(json.dumps(recording, indent=1, default=str), encoding="utf-8")
     (DEMO / "evals.json").write_text(json.dumps(load_eval_results(), indent=1), encoding="utf-8")
     for run in runs:

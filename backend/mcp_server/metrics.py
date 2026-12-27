@@ -1,6 +1,6 @@
 """Business definitions, so the agent does not invent its own."""
 
-from backend.config import AS_OF, MARKET_RATE
+from backend.config import AS_OF, MARKET_RATE, OFFER_COST_SQL
 
 _market_rate_case = "CASE loan_type " + " ".join(f"WHEN '{t}' THEN {r}" for t, r in MARKET_RATE.items()) + " END"
 
@@ -24,6 +24,6 @@ METRICS = {
     ),
     "offer_cost": (
         "Expected cost in rupees of giving one offer for one year: principal x discount_points / 100 + fixed_cost. It uses the original principal, so it is slightly higher than the real cost.",
-        "SELECT round(l.principal * o.discount_points / 100 + o.fixed_cost, 2) AS cost FROM loans l CROSS JOIN offers o WHERE l.status = 'active'",
+        f"SELECT {OFFER_COST_SQL} AS cost FROM loans l CROSS JOIN offers o WHERE l.status = 'active'",
     ),
 }

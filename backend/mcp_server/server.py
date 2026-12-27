@@ -18,7 +18,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from backend.config import AS_OF
+from backend.config import AS_OF, OFFER_COST_SQL
 from backend.mcp_server.churn_model import load_model, score_today
 from backend.mcp_server.metrics import METRICS
 from backend.mcp_server.sql_guard import SqlRejected, fetch, run_select
@@ -167,7 +167,7 @@ def propose_offer(
     key = f"{run_id}:{customer_id}"  # one offer per customer per run
     with psycopg.connect(os.environ["PROPOSER_DATABASE_URL"]) as conn:
         priced = conn.execute(
-            """SELECT l.loan_id, round(l.principal * o.discount_points / 100 + o.fixed_cost, 2)
+            f"""SELECT l.loan_id, {OFFER_COST_SQL}
                  FROM loans l CROSS JOIN offers o
                 WHERE l.customer_id = %s AND l.status = 'active' AND o.offer_id = %s""", [customer_id, offer_id]).fetchone()
         if priced is None:

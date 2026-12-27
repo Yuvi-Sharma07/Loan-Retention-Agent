@@ -4,8 +4,9 @@ import { describe } from './RunView'
 
 async function loadEvents(): Promise<Event[]> {
   if (!isDemo) return request('/api/audit-logs')
+  // Recordings can come from different databases, so the log ids can repeat.
   const { runs } = await request<{ runs: Run[] }>('demo/runs.json')
-  return runs.flatMap((r) => r.events.map((e) => ({ ...e, run_id: r.id }))).sort((a, b) => b.log_id - a.log_id)
+  return runs.flatMap((r) => r.events.map((e) => ({ ...e, run_id: r.id }))).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.log_id - a.log_id)
 }
 
 export function AuditPage() {
@@ -27,7 +28,7 @@ export function AuditPage() {
           <thead><tr><th>Time</th><th>Run</th><th>Who</th><th>What happened</th></tr></thead>
           <tbody>
             {events.map((e) => (
-              <tr key={e.log_id}>
+              <tr key={`${e.run_id}-${e.log_id}`}>
                 <td>{new Date(e.created_at).toLocaleString()}</td>
                 <td>{e.run_id?.slice(0, 8)}</td>
                 <td>{e.actor}</td>

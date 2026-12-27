@@ -54,7 +54,7 @@ export function ReplayPage() {
         <button onClick={() => setCount(1)}>Play again</button>
         <button className="link" onClick={() => setCount(run.events.length)}>Skip to the end</button>
       </div>
-      <p className="quiet">Recorded on {new Date(run.events[0].created_at).toLocaleDateString()} with {recording.model}. Long waits are shortened. The approvals were made during the recording.</p>
+      <p className="quiet">Recorded on {new Date(run.events[0].created_at).toLocaleDateString()} with {recording.model}. Long waits are shortened. The approvals and rejections are test decisions.</p>
       <RunView run={runAt(run, count)} />
     </>
   )

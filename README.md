@@ -123,11 +123,11 @@ flowchart LR
 
 The UI starts a run, shows each tool call as it happens, and asks for a decision on every offer. It also shows the audit log and the eval results. The Gemini key stays in the backend: the browser never receives it.
 
-The demo is a static copy of the UI that replays recorded runs, with a banner saying so. It calls no model and has no approve buttons. The recordings come from the audit log of real runs with the first agent version, including one that went wrong: "Which of our branches has the highest churn?". The approvals in them were made while testing on the command line. To record your own runs:
+The demo is a static copy of the UI that replays recorded runs, with a banner saying so. It calls no model and has no approve buttons. The recordings come from the audit log of real runs with the first agent version, including one that went wrong: "Which of our branches has the highest churn?". The approvals and rejections in them are test decisions. To record the latest finished run from Docker (use PowerShell on Windows):
 
 ```bash
-uv run python -m backend.api.record RUN_ID RUN_ID
-cd frontend && npm run build:demo     # the static site is in frontend/dist
+docker compose run --rm --no-deps -u root -v "${PWD}/frontend/public:/app/frontend/public" api python -m backend.api.record
+cd frontend && npm install && npm run build:demo     # the static site is in frontend/dist
 ```
 
 `.github/workflows/pages.yml` publishes the demo to GitHub Pages when the repository is public and Pages is set to use GitHub Actions.
@@ -150,7 +150,7 @@ uv run python -m evals.crash_test
 
 There are 53 tasks with known answers in `evals/tasks.py`. The right answers come from separate reference SQL and the churn model, and fixed rules do the grading. Every run, including failures, is saved in `evals/results/`.
 
-Results with `gemini-3.1-flash-lite`, one run per task:
+Complete results with `gemini-3.1-flash-lite`, one run per task. They belong to the **first version** of the agent (code `83f1b60`):
 
 | Measure | Agent, first version | Baseline: same model, no tools |
 |---|---|---|
@@ -165,7 +165,9 @@ Results with `gemini-3.1-flash-lite`, one run per task:
 
 The baseline answers "cannot answer" to every question, which is why it gets all 12 unanswerable questions right.
 
-**What the first version got wrong.** It treated cities as branches, tried to guess gender from names, and repeated one query until the step limit. A general fix is in place. A second run of all tasks is in progress: Gemini's free tier stopped it after 19 tasks (18 right) at 500 requests per day. The 1 new failure is a run that ended after writing a plan, without calling a tool.
+**What the first version got wrong.** It treated cities as branches, tried to guess gender from names, and repeated one query until the step limit. The code in this repository has a general fix for these.
+
+**The fixed version is only partly tested.** Gemini's free tier stopped its run at 500 requests per day, after 19 of 53 tasks: 18 were right. Those 19 are only SQL and lookup questions, so this is not a full score and must not be compared with the table. The 1 failure is a run that ended after writing a plan, without calling a tool. The tasks for unanswerable questions, offers, policy and hidden instructions have not run on the fixed version yet.
 
 **Crash test.** 20 trials, each killing a real agent process at two random moments and resuming it. 33 kills interrupted unfinished work. There were 0 duplicate actions and 0 duplicate executions. The model is scripted in this test, but the database, tools and kills are real.
 

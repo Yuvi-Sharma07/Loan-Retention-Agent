@@ -1,5 +1,6 @@
 """Shared fixtures. Tests use their own database, so your real one is never touched."""
 
+import json
 import os
 
 import psycopg
@@ -7,9 +8,11 @@ import pytest
 from dotenv import load_dotenv
 from psycopg.conninfo import make_conninfo
 
+from backend.config import CUTOFF
 from backend.data.clean import clean
 from backend.data.generate import generate
-from backend.data.load import load_tables
+from backend.data.load import create_roles, load_tables
+from backend.mcp_server import churn_model
 
 TEST_DB = "loan_retention_test"
 
@@ -35,6 +38,7 @@ def loaded_db(cleaned):
         admin.execute(f"CREATE DATABASE {TEST_DB}")
         with psycopg.connect(test_url) as conn:
             load_tables(conn, cleaned[0])
+            create_roles(conn)
         yield test_url
         admin.execute(f"DROP DATABASE {TEST_DB}")
 
@@ -45,3 +49,23 @@ def db(loaded_db):
     with psycopg.connect(loaded_db) as conn:
         yield conn
         conn.rollback()
+
+
+@pytest.fixture(scope="session")
+def tools_db(loaded_db):
+    """Point the MCP server's two limited logins at the test database."""
+    with pytest.MonkeyPatch.context() as patch:
+        for name in ("READONLY_DATABASE_URL", "PROPOSER_DATABASE_URL"):
+            patch.setenv(name, make_conninfo(os.environ[name], dbname=TEST_DB))
+        yield loaded_db
+
+
+@pytest.fixture(scope="session")
+def trained(tools_db, tmp_path_factory):
+    """Train the churn model on the test database. Returns the model and the held out rows."""
+    model, test_rows = churn_model.train(churn_model.load_features(CUTOFF))
+    path = tmp_path_factory.mktemp("model") / "churn_model.json"
+    path.write_text(json.dumps(model))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(churn_model, "MODEL_PATH", path)
+        yield model, test_rows

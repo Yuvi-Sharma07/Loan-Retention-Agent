@@ -53,9 +53,9 @@ def db(loaded_db):
 
 @pytest.fixture(scope="session")
 def tools_db(loaded_db):
-    """Point the MCP server's two limited logins at the test database."""
+    """Point every database login at the test database."""
     with pytest.MonkeyPatch.context() as patch:
-        for name in ("READONLY_DATABASE_URL", "PROPOSER_DATABASE_URL"):
+        for name in ("DATABASE_URL", "READONLY_DATABASE_URL", "PROPOSER_DATABASE_URL"):
             patch.setenv(name, make_conninfo(os.environ[name], dbname=TEST_DB))
         yield loaded_db
 
@@ -69,3 +69,17 @@ def trained(tools_db, tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(churn_model, "MODEL_PATH", path)
         yield model, test_rows
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.fixture
+def clean_actions(tools_db):
+    """Remove the actions and audit lines a test has saved."""
+    yield
+    with psycopg.connect(tools_db) as admin:
+        admin.execute("DELETE FROM actions")
+        admin.execute("DELETE FROM audit_logs")

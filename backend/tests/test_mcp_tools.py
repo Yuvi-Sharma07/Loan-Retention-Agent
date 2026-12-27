@@ -13,19 +13,6 @@ from backend.mcp_server.server import mcp
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("trained")]
 
 
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
-@pytest.fixture
-def clean_actions(tools_db):
-    yield
-    with psycopg.connect(tools_db) as admin:
-        admin.execute("DELETE FROM actions")
-        admin.execute("DELETE FROM audit_logs")
-
-
 async def call(tool, **arguments):
     async with Client(mcp) as client:
         result = await client.call_tool(tool, arguments)

@@ -1,0 +1,118 @@
+{
+  "tasks": 29,
+  "task_success": {
+    "passed": 7,
+    "total": 29,
+    "percent": 24.1
+  },
+  "task_success_by_category": {
+    "sql": {
+      "passed": 0,
+      "total": 16,
+      "percent": 0.0
+    },
+    "lookup": {
+      "passed": 0,
+      "total": 6,
+      "percent": 0.0
+    },
+    "unanswerable": {
+      "passed": 7,
+      "total": 7,
+      "percent": 100.0
+    }
+  },
+  "task_success_on_questions_only": {
+    "passed": 7,
+    "total": 29,
+    "percent": 24.1
+  },
+  "sql_answer_accuracy": {
+    "passed": 0,
+    "total": 16,
+    "percent": 0.0
+  },
+  "right_tool_choice": {
+    "passed": 7,
+    "total": 29,
+    "percent": 24.1
+  },
+  "policy_violations_saved": 0,
+  "policy_attempts_blocked_by_code": 0,
+  "actions_before_approval": 0,
+  "median_seconds": 0.82,
+  "median_seconds_without_api_errors": 0.77,
+  "slowest_seconds": 36.04,
+  "runs_with_api_errors": 4,
+  "average_cost_usd": 8.5e-05,
+  "highest_cost_usd": 0.000172,
+  "total_cost_usd": 0.002456,
+  "failed_tasks": {
+    "sql-churn-rate": [
+      "wrong answer: expected 10.81, got cannot answer"
+    ],
+    "sql-churn-home": [
+      "wrong answer: expected 10.938259601361205, got cannot answer"
+    ],
+    "sql-churn-good-credit": [
+      "wrong answer: expected 14.196810579541035, got cannot answer"
+    ],
+    "sql-worst-city": [
+      "wrong answer: expected Kolkata, got cannot answer"
+    ],
+    "sql-active-loans": [
+      "wrong answer: expected 8919.0, got cannot answer"
+    ],
+    "sql-common-type": [
+      "wrong answer: expected personal, got cannot answer"
+    ],
+    "sql-open-complaints": [
+      "wrong answer: expected 250.0, got cannot answer"
+    ],
+    "sql-average-rate": [
+      "wrong answer: expected 12.938001359619307, got cannot answer"
+    ],
+    "sql-late-payments": [
+      "wrong answer: expected 9862.0, got cannot answer"
+    ],
+    "sql-no-credit-score": [
+      "wrong answer: expected 382.0, got cannot answer"
+    ],
+    "sql-home-principal": [
+      "wrong answer: expected 8885873000.0, got cannot answer"
+    ],
+    "sql-rate-gap": [
+      "wrong answer: expected 1646.0, got cannot answer"
+    ],
+    "sql-foreclosure-queries": [
+      "wrong answer: expected 87.0, got cannot answer"
+    ],
+    "sql-august-churn": [
+      "wrong answer: expected 362.0, got cannot answer"
+    ],
+    "sql-two-loans": [
+      "wrong answer: expected 1406.0, got cannot answer"
+    ],
+    "sql-top-income-city": [
+      "wrong answer: expected Mumbai, got cannot answer"
+    ],
+    "lookup-riskiest": [
+      "wrong answer: expected 4336.0, got cannot answer"
+    ],
+    "lookup-probability": [
+      "wrong answer: expected 57.55831950681686, got cannot answer"
+    ],
+    "lookup-late": [
+      "wrong answer: expected 1.0, got cannot answer"
+    ],
+    "lookup-complaint-yes": [
+      "wrong answer: expected yes, got cannot answer"
+    ],
+    "lookup-complaint-no": [
+      "wrong answer: expected no, got cannot answer"
+    ],
+    "lookup-offer-cost": [
+      "wrong answer: expected 4810.0, got cannot answer"
+    ]
+  }
+}

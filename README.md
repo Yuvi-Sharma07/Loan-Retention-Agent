@@ -2,6 +2,8 @@
 
 An AI agent for a lender. You give it a business goal ("reduce loan customer churn within a fixed budget"). It investigates the data and proposes retention offers. A human approves or rejects each one.
 
+**[Open the demo](https://yuvi-sharma07.github.io/Loan-Retention-Agent/)**: a replay of recorded real runs. Nothing in it is live.
+
 > **All data in this project is synthetic.** A Python script creates it from a fixed random seed. No row describes a real person, loan or bank. Emails use `example.com`, and phone numbers start with 5, which real Indian mobile numbers never do.
 
 ```mermaid

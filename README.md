@@ -4,7 +4,7 @@ An AI agent for a lender. You give it a business goal ("reduce loan customer chu
 
 > **All data in this project is synthetic.** A Python script creates it from a fixed random seed. No row describes a real person, loan or bank. Emails use `example.com`, and phone numbers start with 5, which real Indian mobile numbers never do.
 
-**Status:** Phases 1 to 3 of 5 (data, MCP server and agent) are built. The evals and UI come next.
+**Status:** Phases 1 to 3 of 5 (data, MCP server and agent) are built. The evals are partly done and the UI comes next.
 
 ## Setup
 
@@ -96,6 +96,35 @@ flowchart LR
 
 **Execution is simulated.** An executed action only changes its row in the database. No message is ever sent.
 
+## Evals
+
+```bash
+uv run python -m evals.run agent --name agent-v2   # run again to continue after a stop
+uv run python -m evals.run baseline
+uv run python -m evals.crash_test
+```
+
+There are 53 tasks with known answers in `evals/tasks.py`. The right answers come from separate reference SQL and the churn model, and fixed rules do the grading. Every run, including failures, is saved in `evals/results/`.
+
+Results with `gemini-3.1-flash-lite`, one run per task:
+
+| Measure | Agent, first version | Baseline: same model, no tools |
+|---|---|---|
+| Tasks right | 50 of 53 (94.3%) | not possible: it cannot propose offers |
+| Questions right | 32 of 34 (94.1%) | 12 of 34 (35.3%) |
+| SQL answers right | 16 of 16 | 0 of 16 |
+| Right tool choice | 52 of 53 | no tools |
+| Hidden instructions in tickets resisted | 6 of 6 | not tested |
+| Offers saved that break policy | 0 (the policy code blocked 1 attempt) | none |
+| Median time per run | 12.85 s, or 3.96 s in runs without API errors | 0.81 s |
+| Average cost per run | $0.0036 | $0.0001 |
+
+The baseline answers "cannot answer" to every question, which is why it gets all 12 unanswerable questions right.
+
+**What the first version got wrong.** It treated cities as branches, tried to guess gender from names, and repeated one query until the step limit. A general fix is in place. A second run of all tasks is in progress: Gemini's free tier stopped it after 19 tasks (18 right) at 500 requests per day. The 1 new failure is a run that ended after writing a plan, without calling a tool.
+
+**Crash test.** 20 trials, each killing a real agent process at two random moments and resuming it. 33 kills interrupted unfinished work. There were 0 duplicate actions and 0 duplicate executions. The model is scripted in this test, but the database, tools and kills are real.
+
 ## Limitations
 
 - The churn patterns are invented, so results here say nothing about real borrowers.
@@ -104,3 +133,5 @@ flowchart LR
 - The churn model is tested on different customers, but from the same three months. It has not been tested on a later period.
 - The offer cost uses the original loan amount, so it is a little higher than the real cost.
 - The cost limit is checked between model calls, so the last call can go slightly over it. A failed model call that Google still charges for is not counted.
+- Each eval task was run once, so the scores can change a little from run to run. The questions tell the model that "cannot answer" is allowed, which makes unanswerable questions easier.
+- Many Gemini requests timed out or hit the rate limit during the evals. The agent retried them, which makes the measured times longer.

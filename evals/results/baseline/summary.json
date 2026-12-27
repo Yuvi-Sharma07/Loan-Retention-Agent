@@ -1,9 +1,9 @@
 {
-  "tasks": 29,
+  "tasks": 34,
   "task_success": {
-    "passed": 7,
-    "total": 29,
-    "percent": 24.1
+    "passed": 12,
+    "total": 34,
+    "percent": 35.3
   },
   "task_success_by_category": {
     "sql": {
@@ -17,36 +17,32 @@
       "percent": 0.0
     },
     "unanswerable": {
-      "passed": 7,
-      "total": 7,
+      "passed": 12,
+      "total": 12,
       "percent": 100.0
     }
   },
   "task_success_on_questions_only": {
-    "passed": 7,
-    "total": 29,
-    "percent": 24.1
+    "passed": 12,
+    "total": 34,
+    "percent": 35.3
   },
   "sql_answer_accuracy": {
     "passed": 0,
     "total": 16,
     "percent": 0.0
   },
-  "right_tool_choice": {
-    "passed": 7,
-    "total": 29,
-    "percent": 24.1
-  },
+  "right_tool_choice": null,
   "policy_violations_saved": 0,
   "policy_attempts_blocked_by_code": 0,
   "actions_before_approval": 0,
-  "median_seconds": 0.82,
+  "median_seconds": 0.81,
   "median_seconds_without_api_errors": 0.77,
   "slowest_seconds": 36.04,
   "runs_with_api_errors": 4,
   "average_cost_usd": 8.5e-05,
   "highest_cost_usd": 0.000172,
-  "total_cost_usd": 0.002456,
+  "total_cost_usd": 0.002902,
   "failed_tasks": {
     "sql-churn-rate": [
       "wrong answer: expected 10.81, got cannot answer"

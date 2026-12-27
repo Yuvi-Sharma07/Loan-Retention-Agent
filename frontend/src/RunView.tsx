@@ -5,11 +5,14 @@ const STATUS_TEXT = { running: 'Working', waiting: 'Waiting for your decision', 
 
 /** Shows one run: the budget, every step so far, and the offers. Used by the live page and the replay. */
 export function RunView({ run, onDecide }: { run: Run; onDecide?: (decisions: Record<string, string>) => void }) {
+  // A run that hit a limit has ended, but it must not look like a success.
+  const stopReason = run.events.find((e) => e.event === 'run_finished')?.detail.stop_reason ?? 'finished'
+  const cutShort = run.status === 'finished' && stopReason !== 'finished'
   return (
     <section className="run">
       <header className="run-head">
         <h2>{run.goal}</h2>
-        <p className={`run-status is-${run.status}`} role="status">{STATUS_TEXT[run.status]}</p>
+        <p className={`run-status is-${cutShort ? 'stopped' : run.status}`} role="status">{cutShort ? `Not completed: ${stopReason}` : STATUS_TEXT[run.status]}</p>
       </header>
       {run.budget > 0 && <Budget budget={run.budget} actions={run.actions} />}
       <div className="run-columns">

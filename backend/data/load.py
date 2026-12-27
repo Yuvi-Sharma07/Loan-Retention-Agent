@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg
 from dotenv import load_dotenv
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 
 from backend.data.clean import clean
 from backend.data.generate import generate, write_csv
@@ -30,6 +31,21 @@ def load_tables(conn: psycopg.Connection, tables: dict[str, list[dict]]):
                     copy.write_row([value or None for value in row.values()])
 
 
+def create_roles(conn: psycopg.Connection):
+    """Create the two limited logins the MCP server uses. Neither can approve, change or delete anything."""
+    for url_name, grants in [
+        ("READONLY_DATABASE_URL", ["GRANT SELECT ON customers, loans, repayments, support_tickets, offers, actions TO {}"]),
+        ("PROPOSER_DATABASE_URL", ["GRANT SELECT ON customers, loans, offers, actions TO {}", "GRANT INSERT ON actions, audit_logs TO {}"]),
+    ]:
+        login = conninfo_to_dict(os.environ[url_name])
+        role = sql.Identifier(login["user"])
+        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", [login["user"]]).fetchone()
+        verb = sql.SQL("ALTER" if exists else "CREATE")
+        conn.execute(sql.SQL("{} ROLE {} LOGIN PASSWORD {}").format(verb, role, sql.Literal(login["password"])))
+        for grant in grants:
+            conn.execute(sql.SQL(grant).format(role))
+
+
 def main():
     load_dotenv()
     data = generate()
@@ -44,6 +60,7 @@ def main():
 
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         load_tables(conn, tables)
+        create_roles(conn)
 
     print("Loaded synthetic data:")
     for table, rows in tables.items():

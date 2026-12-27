@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "An AI agent that proposes loan retention offers for a human to approve (synthetic data)"
 requires-python = ">=3.11"
 dependencies = [
+    "mcp>=2.4.1",
     "psycopg[binary]>=3.3",
     "python-dotenv>=1.0",
+    "scikit-learn>=1.9.1",
+    "sqlglot>=30.41.0",
 ]
 
 [dependency-groups]

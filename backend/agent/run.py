@@ -18,6 +18,7 @@ from backend.agent.llm import Gemini
 
 async def show(stream) -> dict | None:
     """Print each step. Return the approval request if the run is waiting for one."""
+    shown = set()
     async for update in stream:
         for step, change in update.items():
             if step == "__interrupt__":
@@ -25,7 +26,9 @@ async def show(stream) -> dict | None:
             for call in (change or {}).get("calls") or []:
                 print(f"[{step}] calls {call['name']} {json.dumps(call['arguments'])[:200]}")
             for result in (change or {}).get("results") or []:
-                print(f"[{step}] {result['name']} -> {result['result'][:200]}")
+                if result["call_id"] not in shown:  # propose passes on the results of call_tools
+                    shown.add(result["call_id"])
+                    print(f"[{step}] {result['name']} -> {result['result'][:200]}")
             if (change or {}).get("answer"):
                 print(f"[{step}] {change['answer']}")
 
@@ -41,9 +44,18 @@ async def main():
         parser.error("give a goal and a --budget, or --resume RUN_ID")
 
     limits = {"max_model_calls": int(os.environ["MAX_MODEL_CALLS"]), "max_cost_usd": float(os.environ["MAX_COST_USD"])}
+    run_id = args.resume or os.urandom(8).hex()
+    print(f"Run {run_id}")
+    try:
+        await run(args, run_id, limits)
+    except Exception as error:
+        while isinstance(error, ExceptionGroup):  # the MCP client wraps errors in groups
+            error = error.exceptions[0]
+        sys.exit(f"The run stopped: {error}\nProgress is saved. Continue with: python -m backend.agent.run --resume {run_id}")
+
+
+async def run(args, run_id: str, limits: dict):
     async with open_agent(Gemini(), os.environ["MCP_SERVER_URL"], **limits) as agent:
-        run_id = args.resume or os.urandom(8).hex()
-        print(f"Run {run_id}")
         request = await show(agent.resume(run_id) if args.resume else agent.start(args.goal, args.budget, run_id))
         if request:
             decisions = {}

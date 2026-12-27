@@ -27,6 +27,8 @@ from backend.agent.llm import is_temporary
 from backend.agent.policy import load_facts, violations
 from backend.config import MAX_DISCOUNT_POINTS
 
+FIRST_RETRY_SECONDS = 5
+
 INSTRUCTIONS = f"""You help a lender keep loan customers who may move to another lender.
 Investigate with the tools, then propose offers with propose_offer. A human approves every offer.
 - Use only facts returned by tools. If the data cannot answer the question, say so and propose nothing.
@@ -56,8 +58,9 @@ class Agent:
         self.llm, self.tools, self.db_url = llm, tools, db_url
         self.max_model_calls, self.max_cost_usd = max_model_calls, max_cost_usd
 
-        # Wait 1, 2, 4 and 8 seconds (plus a random bit) between tries, then give up. The run can still be resumed.
-        retry = RetryPolicy(initial_interval=1, backoff_factor=2, max_attempts=5, retry_on=is_temporary)
+        # Wait 5, 10, 20 and 40 seconds (plus a random bit) between tries, then give up. The run can still be resumed.
+        # Together this is over a minute, because Gemini's free tier counts requests per minute.
+        retry = RetryPolicy(initial_interval=FIRST_RETRY_SECONDS, backoff_factor=2, max_attempts=5, retry_on=is_temporary)
         graph = StateGraph(State)
         for step in (self.plan, self.think, self.call_tools, self.propose):
             graph.add_node(step.__name__, step, retry_policy=retry)

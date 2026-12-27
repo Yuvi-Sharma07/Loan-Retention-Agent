@@ -146,7 +146,8 @@ async def test_stops_when_tools_keep_failing(tools_db):
         assert (await agent.state("failing")).values["stop_reason"] == "tools failed 3 times in a row"
 
 
-async def test_temporary_model_error_is_retried_and_a_permanent_one_is_not(tools_db):
+async def test_temporary_model_error_is_retried_and_a_permanent_one_is_not(tools_db, monkeypatch):
+    monkeypatch.setattr(graph, "FIRST_RETRY_SECONDS", 0.1)
     async with open_agent(ScriptedModel(ConnectionError("lost")), mcp) as agent:
         await run(agent.start("Retry", 1000, "temporary"))
         assert (await agent.state("temporary")).values["answer"] == "Done"

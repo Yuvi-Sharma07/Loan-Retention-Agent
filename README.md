@@ -92,7 +92,7 @@ flowchart LR
 
 **Crash safety.** LangGraph saves the state to PostgreSQL after every step. After a crash, the last step may run again, so every step is safe to repeat. One idempotency key per customer per run stops duplicate offers, and an action can move from approved to executed only once.
 
-**Limits.** A run stops at 15 model calls, at $0.05, or after 3 rounds in a row where every tool call failed. Temporary errors are retried up to 5 times with growing waits.
+**Limits.** A run stops at 15 model calls, at $0.05, or after 3 rounds in a row where every tool call failed. Temporary errors are tried up to 5 times, waiting 5, 10, 20 and 40 seconds.
 
 **Execution is simulated.** An executed action only changes its row in the database. No message is ever sent.
 

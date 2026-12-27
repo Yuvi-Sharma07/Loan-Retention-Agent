@@ -31,7 +31,7 @@ export function AuditPage() {
               <tr key={`${e.run_id}-${e.log_id}`}>
                 <td>{new Date(e.created_at).toLocaleString()}</td>
                 <td>{e.run_id?.slice(0, 8)}</td>
-                <td>{e.actor}</td>
+                <td>{isDemo && e.actor === 'human' ? 'tester' : e.actor}</td>
                 <td>{describe(e).title}</td>
               </tr>
             ))}

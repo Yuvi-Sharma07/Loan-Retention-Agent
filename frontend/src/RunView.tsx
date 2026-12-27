@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { type Action, type Event, type Run, rupees, time } from './api'
+import { type Action, type Event, type Run, isDemo, rupees, time } from './api'
+
+// The decisions in the recorded runs were made while testing, not by a loan officer.
+const DECIDED_BY = isDemo ? 'as a test decision' : 'by a human'
 
 const STATUS_TEXT = { running: 'Working', waiting: 'Waiting for your decision', finished: 'Finished', stopped: 'Stopped early' }
 
@@ -83,9 +86,9 @@ export function describe({ event, detail }: Event): { title: string; text?: stri
     case 'repeat_refused':
       return { title: `Repeated call to ${detail.tool} blocked`, text: pretty(detail.arguments), tone: 'is-bad' }
     case 'action_approved':
-      return { title: `Offer ${detail.action_id} approved by a human`, tone: 'is-good' }
+      return { title: `Offer ${detail.action_id} approved ${DECIDED_BY}`, tone: 'is-good' }
     case 'action_rejected':
-      return { title: `Offer ${detail.action_id} rejected by a human` }
+      return { title: `Offer ${detail.action_id} rejected ${DECIDED_BY}` }
     case 'action_executed':
       return { title: `Offer ${detail.action_id} executed (simulated)`, tone: 'is-good' }
     case 'action_failed':

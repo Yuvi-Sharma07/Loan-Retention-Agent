@@ -4,14 +4,14 @@ An AI agent for a lender. You give it a business goal ("reduce loan customer chu
 
 > **All data in this project is synthetic.** A Python script creates it from a fixed random seed. No row describes a real person, loan or bank. Emails use `example.com`, and phone numbers start with 5, which real Indian mobile numbers never do.
 
-**Status:** Phases 1 and 2 of 5 (data and MCP server) are built. The agent, evals and UI come next.
+**Status:** Phases 1 to 3 of 5 (data, MCP server and agent) are built. The evals and UI come next.
 
 ## Setup
 
 You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and Docker.
 
 ```bash
-cp .env.example .env                 # then set your own passwords
+cp .env.example .env                 # then set your own passwords and Gemini key
 docker compose up -d --wait          # start PostgreSQL
 uv run python -m backend.data.load   # generate, clean and load the data (resets the database)
 uv run python -m backend.mcp_server.churn_model   # train the churn model and print its results
@@ -67,6 +67,35 @@ The agent can reach customer data only through these six tools in `backend/mcp_s
 
 The ceiling is below 1.0 because the generator decides churn with a random draw, so even perfect knowledge of the patterns cannot predict every customer.
 
+## Agent
+
+With the MCP server running, start a run in a second terminal:
+
+```bash
+uv run python -m backend.agent.run "Reduce churn among our riskiest customers" --budget 50000
+uv run python -m backend.agent.run --resume RUN_ID   # continue a crashed run
+```
+
+The flow is a LangGraph graph in `backend/agent/graph.py`:
+
+```mermaid
+flowchart LR
+    plan --> check
+    check -->|continue| think
+    think -->|tool calls| call_tools --> propose --> check
+    think -->|finished| wait_for_approval
+    check -->|limit reached| wait_for_approval
+    wait_for_approval --> save_decisions --> execute --> record
+```
+
+**Policy is code, not prompt.** `backend/agent/policy.py` enforces the budget, the maximum discount, and no offers to customers with an open complaint. It runs before an offer is saved and again just before execution.
+
+**Crash safety.** LangGraph saves the state to PostgreSQL after every step. After a crash, the last step may run again, so every step is safe to repeat. One idempotency key per customer per run stops duplicate offers, and an action can move from approved to executed only once.
+
+**Limits.** A run stops at 15 model calls, at $0.05, or after 3 rounds in a row where every tool call failed. Temporary errors are retried up to 5 times with growing waits.
+
+**Execution is simulated.** An executed action only changes its row in the database. No message is ever sent.
+
 ## Limitations
 
 - The churn patterns are invented, so results here say nothing about real borrowers.
@@ -74,3 +103,4 @@ The ceiling is below 1.0 because the generator decides churn with a random draw,
 - Two records are merged only when both phone and date of birth match. A person who changed their phone number would be missed.
 - The churn model is tested on different customers, but from the same three months. It has not been tested on a later period.
 - The offer cost uses the original loan amount, so it is a little higher than the real cost.
+- The cost limit is checked between model calls, so the last call can go slightly over it. A failed model call that Google still charges for is not counted.

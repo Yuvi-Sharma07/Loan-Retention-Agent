@@ -15,6 +15,7 @@ import psycopg
 from dotenv import load_dotenv
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
@@ -210,4 +211,8 @@ def _plain_rows(rows: list[dict]) -> list[dict[str, Value]]:
 
 if __name__ == "__main__":
     load_dotenv()
-    mcp.run("streamable-http", host="127.0.0.1", port=8001)
+    # MCP_HOST and MCP_ALLOWED_HOST are only set in Docker, where the agent calls this server as "mcp:8001".
+    host = os.environ.get("MCP_HOST", "127.0.0.1")
+    allowed = os.environ.get("MCP_ALLOWED_HOST")
+    security = TransportSecuritySettings(allowed_hosts=[allowed]) if allowed else None
+    mcp.run("streamable-http", host=host, port=8001, transport_security=security)

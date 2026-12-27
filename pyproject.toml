@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "An AI agent that proposes loan retention offers for a human to approve (synthetic data)"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.168.5",
     "google-genai>=3.12.0",
     "langgraph>=1.3.6",
     "langgraph-checkpoint-postgres>=3.3.0",
@@ -12,10 +13,14 @@ dependencies = [
     "python-dotenv>=1.0",
     "scikit-learn>=1.9.1",
     "sqlglot>=30.41.0",
+    "uvicorn>=0.58.0",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

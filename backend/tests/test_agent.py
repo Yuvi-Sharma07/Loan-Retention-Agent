@@ -8,29 +8,10 @@ import pytest
 
 from backend.agent import graph
 from backend.agent.graph import open_agent
-from backend.agent.llm import Reply
 from backend.mcp_server.server import mcp
+from backend.tests.scripted import ScriptedModel, offer
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("trained", "clean_actions")]
-
-
-class ScriptedModel:
-    """Says the plan, then each scripted turn, then "Done". A turn is a list of (tool, arguments)."""
-
-    def __init__(self, *turns, cost=0.001):
-        self.turns, self.cost, self.seen = [[], *turns], cost, []
-
-    async def reply(self, instructions, history, tools):
-        self.seen.append(history)
-        turn = self.turns.pop(0) if self.turns else []
-        if isinstance(turn, Exception):
-            raise turn
-        calls = [{"type": "function_call", "id": f"c{len(self.seen)}-{i}", "name": name, "arguments": args} for i, (name, args) in enumerate(turn)]
-        return Reply(steps=calls or [{"type": "model_output", "content": [{"type": "text", "text": "Done"}]}], calls=calls, text="" if calls else "Done", cost_usd=self.cost)
-
-
-def offer(customer_id, offer_id=4):  # offer 4 costs a fixed 1500 rupees
-    return ("propose_offer", {"customer_id": customer_id, "offer_id": offer_id, "reason": "Pays above the market rate"})
 
 
 def query(url, sql):

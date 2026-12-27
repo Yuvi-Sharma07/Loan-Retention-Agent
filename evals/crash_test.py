@@ -101,7 +101,8 @@ def trial(number: int, customers: list[int], rng: random.Random) -> dict:
         actions = conn.execute("SELECT customer_id, status FROM actions WHERE run_id = %s", [run_id]).fetchall()
         executions = [r[0] for r in conn.execute("SELECT detail ->> 'action_id' FROM audit_logs WHERE run_id = %s AND event = 'action_executed'", [run_id])]
         finished = conn.execute("SELECT count(*) FROM audit_logs WHERE run_id = %s AND event = 'run_finished'", [run_id]).fetchone()[0]
-        conn.execute("DELETE FROM actions WHERE run_id = %s", [run_id])
+        conn.execute("DELETE FROM actions WHERE run_id = %s", [run_id])  # keep test runs out of the real history
+        conn.execute("DELETE FROM audit_logs WHERE run_id = %s", [run_id])
     # A kill counts only if the last checkpoint shows unfinished work (a run that waits for a human has none).
     return {
         "trial": number,

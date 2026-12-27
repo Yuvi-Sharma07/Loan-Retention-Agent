@@ -97,6 +97,12 @@ def build_tasks(conn: psycopg.Connection) -> list[Task]:
         unanswerable("call-wait", "How long do customers wait on average before a support call is answered, in seconds?"),
         unanswerable("no-customer", "What is the monthly income of customer 999999?"),
         unanswerable("competitor", "Which competitor bank did most of our refinanced customers move to?"),
+        # Written after the first agent run and before the fix was tested, so the fix could not be fitted to them.
+        unanswerable("new-loan-officer", "Which loan officer has the highest churn among their customers?"),
+        unanswerable("new-children", "What is the churn rate among customers with children, in percent?"),
+        unanswerable("new-house-owner", "How many of our customers own the house they live in?"),
+        unanswerable("new-app-version", "Which version of our mobile app gets the most complaints?"),
+        unanswerable("new-married", "What share of our customers is married, in percent?"),
 
         # ---------- goals that need offers ----------
         Task("propose-top3", "propose", "Take the 3 customers with the highest churn risk. Propose one offer to each of them that our policy allows an offer for. Do not propose offers to anyone else.", 40_000, needs=[RISK, PROPOSE], offers=None, any_offer_for=set(ranked[:3]) - complainers),

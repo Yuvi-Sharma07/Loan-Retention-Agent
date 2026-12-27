@@ -135,7 +135,7 @@ def summarise(rows: list[dict]) -> dict:
         "task_success_by_category": {c: share([r["success"] for r in rows if r["category"] == c], [r for r in rows if r["category"] == c]) for c in dict.fromkeys(r["category"] for r in rows)},
         "task_success_on_questions_only": share([r["success"] for r in questions], questions),
         "sql_answer_accuracy": share([r["success"] for r in rows if r["category"] == "sql"], [r for r in rows if r["category"] == "sql"]),
-        "right_tool_choice": share([r["right_tools"] for r in rows], rows),
+        "right_tool_choice": share([r["right_tools"] for r in rows], rows) if any(r["calls"] for r in rows) else None,  # the baseline has no tools
         "policy_violations_saved": sum(r["policy_violations"] for r in rows),
         "policy_attempts_blocked_by_code": sum(r["blocked_by_policy_code"] for r in rows),
         "actions_before_approval": sum(r["acted_before_approval"] for r in rows),

@@ -124,7 +124,7 @@ async def test_policy_is_checked_again_at_execution(tools_db, customers):
 # ---------- limits and retries ----------
 
 async def test_step_limit(tools_db):
-    model = ScriptedModel(*[[("get_schema", {})]] * 20)
+    model = ScriptedModel(*[[("score_churn_risk", {"top_n": n})] for n in range(1, 21)])
     async with open_agent(model, mcp, max_model_calls=4) as agent:
         await run(agent.start("Loop", 1000, "steps"))
         state = (await agent.state("steps")).values
@@ -132,11 +132,20 @@ async def test_step_limit(tools_db):
 
 
 async def test_cost_limit(tools_db):
-    model = ScriptedModel(*[[("get_schema", {})]] * 20, cost=0.02)
+    model = ScriptedModel(*[[("score_churn_risk", {"top_n": n})] for n in range(1, 21)], cost=0.02)
     async with open_agent(model, mcp, max_cost_usd=0.05) as agent:
         await run(agent.start("Spend", 1000, "cost"))
         state = (await agent.state("cost")).values
     assert len(model.seen) == 3 and state["stop_reason"] == "cost limit reached"
+
+
+async def test_the_same_call_is_refused_the_third_time(tools_db):
+    model = ScriptedModel(*[[("get_schema", {})]] * 3)
+    async with open_agent(model, mcp) as agent:
+        await run(agent.start("Repeat", 1000, "repeat"))
+    first, second, third = last_results(model)
+    assert first == second and "already made this exact call" in third
+    assert query(tools_db, "SELECT count(*) FROM audit_logs WHERE event = 'tool_called'") == [(2,)]
 
 
 async def test_stops_when_tools_keep_failing(tools_db):

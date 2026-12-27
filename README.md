@@ -4,19 +4,42 @@ An AI agent for a lender. You give it a business goal ("reduce loan customer chu
 
 > **All data in this project is synthetic.** A Python script creates it from a fixed random seed. No row describes a real person, loan or bank. Emails use `example.com`, and phone numbers start with 5, which real Indian mobile numbers never do.
 
-**Status:** Phases 1 to 3 of 5 (data, MCP server and agent) are built. The evals are partly done and the UI comes next.
+```mermaid
+flowchart LR
+    Human([Human]) <--> UI[React UI]
+    UI <-->|asks every second| API[FastAPI]
+    API --> Agent[LangGraph agent]
+    Agent <-->|plan and choose tools| Gemini[Gemini API]
+    Agent <-->|six tools| MCP[MCP server]
+    MCP -->|read only, or add a pending action| DB[(PostgreSQL)]
+    Agent -->|saved state, decisions, audit log| DB
+```
+
+Built with Python, FastAPI, PostgreSQL, LangGraph, the MCP Python SDK, the Gemini API, React and TypeScript.
 
 ## Setup
 
-You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and Docker.
+You need Docker and a [Gemini API key](https://aistudio.google.com/apikey). The free tier works for single runs. Google may use free tier content to improve its products, so never put real customer data in this project.
 
 ```bash
-cp .env.example .env                 # then set your own passwords and Gemini key
-docker compose up -d --wait          # start PostgreSQL
-uv run python -m backend.data.load   # generate, clean and load the data (resets the database)
+cp .env.example .env          # then set your own passwords and your Gemini key
+docker compose up --build     # the first start also creates the data and trains the churn model
+```
+
+Open http://localhost:8080. The app has no login, so its ports are open on your computer only. `docker compose down -v` stops everything and deletes the database.
+
+### Run without Docker for the app
+
+This needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node.js 22.12+. Only PostgreSQL runs in Docker.
+
+```bash
+docker compose up -d --wait db
+uv run python -m backend.data.load                # generate, clean and load the data (resets the database)
 uv run python -m backend.mcp_server.churn_model   # train the churn model and print its results
-uv run python -m backend.mcp_server.server        # start the MCP server on http://127.0.0.1:8001/mcp
-uv run pytest                        # run the tests in a separate test database
+uv run python -m backend.mcp_server.server        # terminal 1: the MCP server on port 8001
+uv run python -m backend.api.main                 # terminal 2: the web API on port 8000
+cd frontend && npm install && npm run dev         # terminal 3: the UI on http://localhost:5173
+uv run pytest                                     # the tests, in a separate test database
 ```
 
 ## Data
@@ -69,7 +92,7 @@ The ceiling is below 1.0 because the generator decides churn with a random draw,
 
 ## Agent
 
-With the MCP server running, start a run in a second terminal:
+You can use the UI, or the command line while the MCP server is running:
 
 ```bash
 uv run python -m backend.agent.run "Reduce churn among our riskiest customers" --budget 50000
@@ -95,6 +118,27 @@ flowchart LR
 **Limits.** A run stops at 15 model calls, at $0.05, or after 3 rounds in a row where every tool call failed. Temporary errors are tried up to 5 times, waiting 5, 10, 20 and 40 seconds.
 
 **Execution is simulated.** An executed action only changes its row in the database. No message is ever sent.
+
+## UI and replay demo
+
+The UI starts a run, shows each tool call as it happens, and asks for a decision on every offer. It also shows the audit log and the eval results. The Gemini key stays in the backend: the browser never receives it.
+
+The demo is a static copy of the UI that replays recorded runs, with a banner saying so. It calls no model and has no approve buttons. The recordings come from the audit log of real runs with the first agent version, including one that went wrong: "Which of our branches has the highest churn?". The approvals in them were made while testing on the command line. To record your own runs:
+
+```bash
+uv run python -m backend.api.record RUN_ID RUN_ID
+cd frontend && npm run build:demo     # the static site is in frontend/dist
+```
+
+`.github/workflows/pages.yml` publishes the demo to GitHub Pages when the repository is public and Pages is set to use GitHub Actions.
+
+## Design decisions
+
+- **A human approves by design, not by instruction.** The graph stops at `interrupt()`, and the login used by the tools cannot approve an action.
+- **LangGraph for the steps, MCP for the tools.** LangGraph saves progress and waits for the human. MCP keeps data access in a separate process that never gets the admin login or the Gemini key.
+- **Logistic regression, not a bigger model.** Each score can be explained by its facts.
+- **The UI asks every second instead of using a live connection.** It is less code, and a page refresh or server restart loses nothing, because the audit log is the only source.
+- **Fixed rules grade the evals, not another model.** The same answer always gets the same grade.
 
 ## Evals
 
@@ -134,4 +178,6 @@ The baseline answers "cannot answer" to every question, which is why it gets all
 - The offer cost uses the original loan amount, so it is a little higher than the real cost.
 - The cost limit is checked between model calls, so the last call can go slightly over it. A failed model call that Google still charges for is not counted.
 - Each eval task was run once, so the scores can change a little from run to run. The questions tell the model that "cannot answer" is allowed, which makes unanswerable questions easier.
+- The app has no login and does not check who approves. It is made for one person on their own computer.
+- If the API server stops during a run, the run stays "Stopped early" until someone presses "Continue this run".
 - Many Gemini requests timed out or hit the rate limit during the evals. The agent retried them, which makes the measured times longer.

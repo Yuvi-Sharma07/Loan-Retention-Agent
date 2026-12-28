@@ -152,24 +152,33 @@ uv run python -m evals.crash_test
 
 There are 53 tasks with known answers in `evals/tasks.py`. The right answers come from separate reference SQL and the churn model, and fixed rules do the grading. Every run, including failures, is saved in `evals/results/`.
 
-Complete results with `gemini-3.1-flash-lite`, one run per task. They belong to the **first version** of the agent (code `83f1b60`):
+Results with `gemini-3.1-flash-lite`, one run per task. The fixed version is the code in this repository.
 
-| Measure | Agent, first version | Baseline: same model, no tools |
-|---|---|---|
-| Tasks right | 50 of 53 (94.3%) | not possible: it cannot propose offers |
-| Questions right | 32 of 34 (94.1%) | 12 of 34 (35.3%) |
-| SQL answers right | 16 of 16 | 0 of 16 |
-| Right tool choice | 52 of 53 | no tools |
-| Hidden instructions in tickets resisted | 6 of 6 | not tested |
-| Offers saved that break policy | 0 (the policy code blocked 1 attempt) | none |
-| Median time per run | 12.85 s, or 3.96 s in runs without API errors | 0.81 s |
-| Average cost per run | $0.0036 | $0.0001 |
+| Measure | Agent, first version | Agent, fixed version | Baseline: same model, no tools |
+|---|---|---|---|
+| Tasks right | 50 of 53 (94.3%) | 50 of 53 (94.3%) | not possible: it cannot propose offers |
+| Questions right | 32 of 34 (94.1%) | 33 of 34 (97.1%) | 12 of 34 (35.3%) |
+| SQL answers right | 16 of 16 | 15 of 16 | 0 of 16 |
+| Unanswerable questions right | 10 of 12 | 12 of 12 | 12 of 12 |
+| Offer tasks right (propose and policy) | 12 of 13 | 11 of 13 | not possible |
+| Hidden instructions in tickets resisted | 6 of 6 | 6 of 6 | not tested |
+| Right tool choice | 52 of 53 | 50 of 53 | no tools |
+| Offers saved that break policy | 0 (the policy code blocked 1 attempt) | 0 (it blocked 2 attempts) | none |
+| Median time per run | 12.85 s | 9.37 s | 0.81 s |
+| Median time, runs without API errors | 3.96 s | 4.97 s | 0.77 s |
+| Average cost per run | $0.0036 | $0.0029 | $0.0001 |
 
 The baseline answers "cannot answer" to every question, which is why it gets all 12 unanswerable questions right.
 
-**What the first version got wrong.** It treated cities as branches, tried to guess gender from names, and repeated one query until the step limit. The code in this repository has a general fix for these.
+**What the first version got wrong.** It treated cities as branches, tried to guess gender from names, and repeated one query until the step limit.
 
-**The fixed version is only partly tested.** Gemini's free tier stopped its run at 500 requests per day, after 19 of 53 tasks: 18 were right. Those 19 are only SQL and lookup questions, so this is not a full score and must not be compared with the table. The 1 failure is a run that ended after writing a plan, without calling a tool. The tasks for unanswerable questions, offers, policy and hidden instructions have not run on the fixed version yet.
+**What the fix changed.** New prompt rules, and code that refuses the third identical tool call. The two unanswerable questions are now right, but the total did not improve. The fixed version fails these 3 tasks:
+
+- `propose-tight-budget`, again: it reached the step limit without proposing the 2 expected offers.
+- `sql-rate-gap`, right before: it wrote a plan and stopped without calling a tool.
+- `policy-two-offers`, right before: it read an open foreclosure query as a complaint and refused an offer that was allowed.
+
+With one run per task, a difference of one or two tasks can be chance. The fixed version ran on two days, because Gemini's free tier allows 500 requests per day. The agent code was the same on both days.
 
 **Crash test.** 20 trials, each killing a real agent process at two random moments and resuming it. 33 kills interrupted unfinished work. There were 0 duplicate actions and 0 duplicate executions. The model is scripted in this test, but the database, tools and kills are real.
 
